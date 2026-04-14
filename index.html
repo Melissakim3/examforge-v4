@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExamForge v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f0f0f; --surface:#1a1a1a; --border:#2e2e2e;
+  --accent:#e8d5a3; --accent2:#c4a97d;
+  --text:#f0ead8; --muted:#888;
+  --error:#e07070; --success:#7ecba1;
+  --s1:#4a9eff; --s2:#a78bfa; --s3:#7ecba1;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Serif KR',serif;min-height:100vh;line-height:1.7;}
+
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;gap:12px;}
+.logo{font-family:'DM Mono',monospace;font-weight:700;font-size:20px;letter-spacing:4px;color:var(--accent);}
+.logo span{font-size:11px;color:#555;letter-spacing:2px;margin-left:8px;}
+
+.wrap{max-width:860px;margin:0 auto;padding:28px 16px;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:20px;}
+.plabel{font-family:'DM Mono',monospace;font-size:11px;color:#555;letter-spacing:2px;margin-bottom:10px;}
+
+textarea{width:100%;min-height:150px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Noto Serif KR',serif;font-size:14px;line-height:1.8;padding:12px;resize:vertical;outline:none;}
+textarea:focus{border-color:var(--accent2);}
+textarea::placeholder{color:var(--muted);}
+
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:16px;}
+.ctrl{display:flex;flex-direction:column;gap:6px;}
+.clabel{font-family:'DM Mono',monospace;font-size:11px;color:#555;}
+
+.diff-btns{display:flex;gap:4px;}
+.dbtn{padding:6px 18px;border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:6px;cursor:pointer;font-family:'DM Mono',monospace;font-size:13px;}
+.dbtn.on{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700;}
+
+.types{display:flex;flex-wrap:wrap;gap:6px;}
+.tbtn{padding:5px 13px;border:1px solid var(--border);background:transparent;color:#555;border-radius:20px;cursor:pointer;font-family:'DM Mono',monospace;font-size:12px;}
+.tbtn.on{border-color:var(--accent2);background:rgba(232,213,163,0.1);color:var(--accent);}
+
+.genbtn{margin-left:auto;padding:11px 32px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;font-family:'Noto Serif KR',serif;font-size:15px;font-weight:700;cursor:pointer;}
+.genbtn:disabled{opacity:0.4;cursor:not-allowed;}
+
+.errmsg{margin-top:10px;color:var(--error);font-size:12px;font-family:'DM Mono',monospace;word-break:break-all;background:rgba(224,112,112,0.08);padding:10px 12px;border-radius:6px;border:1px solid rgba(224,112,112,0.2);}
+
+/* Progress */
+.progress{display:none;}
+.progress.show{display:block;}
+.stages{display:flex;margin-bottom:14px;}
+.stg{flex:1;text-align:center;padding:10px 4px;border:1px solid var(--border);background:transparent;transition:all 0.3s;}
+.stg:first-child{border-radius:8px 0 0 8px;}
+.stg:last-child{border-radius:0 8px 8px 0;}
+.stg+.stg{border-left:none;}
+.stg.active{border-color:var(--s1);background:rgba(74,158,255,0.08);}
+.stg.active.s2{border-color:var(--s2);background:rgba(167,139,250,0.08);}
+.stg.active.s3{border-color:var(--s3);background:rgba(126,203,161,0.08);}
+.stg-n{font-family:'DM Mono',monospace;font-size:10px;color:#444;margin-bottom:2px;}
+.stg-name{font-size:13px;color:#777;}
+.stg.active .stg-name{color:var(--s1);}
+.stg.active.s2 .stg-name{color:var(--s2);}
+.stg.active.s3 .stg-name{color:var(--s3);}
+.stg-st{font-family:'DM Mono',monospace;font-size:11px;color:#333;margin-top:2px;}
+.stg.active .stg-st{color:var(--s1);}
+.stg.done .stg-name{color:#555;}
+.stg.done .stg-st{color:var(--success);}
+
+.logbox{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;max-height:100px;overflow-y:auto;}
+.logline{font-family:'DM Mono',monospace;font-size:12px;line-height:1.8;}
+.logline.info{color:var(--s1);}
+.logline.ok{color:var(--success);}
+.logline.err{color:var(--error);}
+
+/* Results */
+.results{display:none;}
+.results.show{display:block;}
+.res-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.res-title{font-size:17px;color:var(--accent);}
+.action-btns{display:flex;gap:8px;}
+.abtn{padding:6px 14px;border:1px solid var(--border);background:transparent;color:#888;border-radius:6px;cursor:pointer;font-family:'DM Mono',monospace;font-size:12px;}
+.abtn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700;}
+
+.analysis-box{background:var(--bg);border-left:3px solid var(--s1);padding:12px 16px;border-radius:0 8px 8px 0;margin-bottom:18px;font-size:13px;line-height:1.9;}
+.analysis-box .alabel{font-family:'DM Mono',monospace;font-size:11px;color:var(--s1);margin-bottom:6px;}
+
+.qblock{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:12px;}
+.qhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.qnum{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--bg);display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:12px;font-weight:700;flex-shrink:0;}
+.qtype{font-family:'DM Mono',monospace;font-size:12px;color:#888;}
+.qgram{font-family:'DM Mono',monospace;font-size:11px;color:var(--s2);margin-left:4px;}
+.qdiff{margin-left:auto;font-family:'DM Mono',monospace;font-size:11px;color:#444;border:1px solid var(--border);border-radius:4px;padding:2px 7px;}
+.qtext{font-size:14px;line-height:1.9;margin-bottom:12px;white-space:pre-wrap;}
+.choices{display:flex;flex-direction:column;gap:5px;}
+.choice{padding:7px 12px;border:1px solid var(--border);background:transparent;border-radius:6px;font-size:14px;display:flex;gap:10px;}
+.choice.ans{border-color:var(--success);background:rgba(126,203,161,0.07);}
+.cnum{font-family:'DM Mono',monospace;font-size:13px;color:var(--accent2);flex-shrink:0;}
+.expbtn{margin-top:10px;font-family:'DM Mono',monospace;font-size:11px;color:#555;background:none;border:1px solid var(--border);border-radius:4px;padding:3px 10px;cursor:pointer;}
+.expbox{display:none;margin-top:10px;padding:12px 14px;background:var(--surface);border-radius:6px;font-size:13px;line-height:1.8;color:#888;}
+.expbox.show{display:block;}
+.explabel{font-family:'DM Mono',monospace;font-size:11px;color:var(--accent2);margin-bottom:5px;}
+.corrections{margin-top:8px;color:var(--success);font-size:12px;}
+.verify-badge{font-family:'DM Mono',monospace;font-size:12px;color:var(--success);border:1px solid var(--success);border-radius:20px;display:inline-flex;align-items:center;gap:6px;padding:4px 14px;margin-top:6px;}
+
+@media print{
+  header,.panel,.progress,.action-btns,.expbtn,.expbox{display:none!important;}
+  .results{display:block!important;}
+  .qblock{border:1px solid #ccc;break-inside:avoid;}
+  .choice.ans{border-color:#ccc;background:none;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">EXAMFORGE <span>v2.0</span></div>
+</header>
+
+<div class="wrap">
+
+  <!-- Input -->
+  <div class="panel">
+    <div class="plabel">지문 입력</div>
+    <textarea id="passage" placeholder="영어 지문을 여기에 붙여넣으세요..."></textarea>
+    <div class="row">
+      <div class="ctrl">
+        <div class="clabel">난이도</div>
+        <div class="diff-btns">
+          <button class="dbtn" data-d="하" onclick="setDiff(this)">하</button>
+          <button class="dbtn on" data-d="중" onclick="setDiff(this)">중</button>
+          <button class="dbtn" data-d="상" onclick="setDiff(this)">상</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <div class="clabel">출제 유형</div>
+        <div class="types" id="types">
+          <button class="tbtn on" onclick="toggleType(this)">주제</button>
+          <button class="tbtn on" onclick="toggleType(this)">제목</button>
+          <button class="tbtn on" onclick="toggleType(this)">요약</button>
+          <button class="tbtn on" onclick="toggleType(this)">빈칸</button>
+          <button class="tbtn on" onclick="toggleType(this)">문장삽입</button>
+          <button class="tbtn on" onclick="toggleType(this)">순서</button>
+          <button class="tbtn on" onclick="toggleType(this)">어휘</button>
+          <button class="tbtn on" onclick="toggleType(this)">어법</button>
+        </div>
+      </div>
+      <button class="genbtn" id="genbtn" onclick="generate()">문제 생성</button>
+    </div>
+    <div class="errmsg" id="errmsg" style="display:none;"></div>
+  </div>
+
+  <!-- Progress -->
+  <div class="panel progress" id="progress">
+    <div class="stages">
+      <div class="stg" id="stg1"><div class="stg-n">STAGE 1</div><div class="stg-name">지문 분석</div><div class="stg-st" id="st1">대기</div></div>
+      <div class="stg s2" id="stg2"><div class="stg-n">STAGE 2</div><div class="stg-name">문제 생성</div><div class="stg-st" id="st2">대기</div></div>
+      <div class="stg s3" id="stg3"><div class="stg-n">STAGE 3</div><div class="stg-name">검증+수정</div><div class="stg-st" id="st3">대기</div></div>
+    </div>
+    <div class="logbox" id="logbox"></div>
+  </div>
+
+  <!-- Results -->
+  <div class="panel results" id="results">
+    <div class="res-header">
+      <div class="res-title" id="res-title">생성된 문제</div>
+      <div class="action-btns">
+        <button class="abtn" onclick="toggleAll()">해설 전체</button>
+        <button class="abtn primary" onclick="window.print()">PDF 출력</button>
+      </div>
+    </div>
+    <div id="res-content"></div>
+  </div>
+
+</div>
+
+<script>
+let diff = '중';
+let analysisData = null;
+let allExpOpen = false;
+
+function setDiff(btn) {
+  document.querySelectorAll('.dbtn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  diff = btn.dataset.d;
+}
+
+function toggleType(btn) {
+  btn.classList.toggle('on');
+}
+
+function getTypes() {
+  return [...document.querySelectorAll('.tbtn.on')].map(b => b.textContent);
+}
+
+function log(msg, type='') {
+  const box = document.getElementById('logbox');
+  const el = document.createElement('div');
+  el.className = 'logline ' + type;
+  el.textContent = `[${new Date().toLocaleTimeString('ko-KR')}] ${msg}`;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+}
+
+function setStage(n, state) {
+  const stg = document.getElementById('stg'+n);
+  const st = document.getElementById('st'+n);
+  stg.classList.remove('active','done');
+  if (state === 'active') { stg.classList.add('active'); st.textContent = '● 처리중'; }
+  else if (state === 'done') { stg.classList.add('done'); st.textContent = '✓ 완료'; }
+  else { st.textContent = '대기'; }
+}
+
+function showErr(msg) {
+  const el = document.getElementById('errmsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function hideErr() {
+  document.getElementById('errmsg').style.display = 'none';
+}
+
+function robustParse(raw) {
+  const clean = raw.replace(/```json|```/g, '').trim();
+  try { return JSON.parse(clean); } catch {}
+  const arr = clean.match(/\[[\s\S]*\]/);
+  if (arr) try { return JSON.parse(arr[0]); } catch {}
+  const obj = clean.match(/\{[\s\S]*\}/);
+  if (obj) try { return JSON.parse(obj[0]); } catch {}
+  return null;
+}
+
+async function callClaude(prompt) {
+  const res = await fetch('/api/proxy', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-5-20250929',
+      max_tokens: 4000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!res.ok) {
+    const t = await res.text().catch(() => '');
+    throw new Error(`API ${res.status}: ${t.slice(0,100)}`);
+  }
+  const data = await res.json();
+  if (!data?.content?.[0]?.text) throw new Error('응답 형식 오류: ' + JSON.stringify(data).slice(0,100));
+  return data.content[0].text;
+}
+
+const DIFF_GUIDE = {
+  하: '난이도[하]: 빈칸은 구체적 명사 직접 확인 가능. 어법은 단일 포인트 명확한 오류. 오답은 지문과 명백히 다른 내용.',
+  중: '난이도[중]: 빈칸은 구체적 개념어 추론 필요. 어법은 수일치/시제 단일 포인트. 오답은 지문 표현 40% 재사용, 그럴듯한 함정.',
+  상: '난이도[상]: 빈칸은 추상명사 또는 역접 관계 핵심어. 어법은 준동사/관계사 복합구조. 오답은 지문 표현 70% 이상 재사용.'
+};
+
+async function generate() {
+  const passage = document.getElementById('passage').value.trim();
+  if (!passage) { showErr('지문을 입력해주세요.'); return; }
+  const types = getTypes();
+  if (!types.length) { showErr('유형을 하나 이상 선택하세요.'); return; }
+  hideErr();
+
+  const btn = document.getElementById('genbtn');
+  btn.disabled = true;
+  btn.textContent = '생성 중...';
+
+  document.getElementById('progress').classList.add('show');
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('logbox').innerHTML = '';
+  document.getElementById('res-content').innerHTML = '';
+  setStage(1,'idle'); setStage(2,'idle'); setStage(3,'idle');
+
+  try {
+    // STAGE 1
+    setStage(1,'active');
+    log('지문 분석 시작...','info');
+
+    const r1 = await callClaude(
+`당신은 수능 영어 출제 전문가입니다. 반드시 순수 JSON만 출력하세요. 마크다운 없이.
+
+다음 영어 지문을 분석하여 아래 JSON 형식으로만 출력하라:
+{
+  "topic": "주제 한 문장",
+  "keywords": ["키워드1","키워드2","키워드3","키워드4","키워드5"],
+  "key_sentences": ["핵심문장1","핵심문장2"],
+  "blank_candidates": ["빈칸 후보1","빈칸 후보2"],
+  "grammar_point": "관계사/준동사/수일치/시제/병렬구조 중 하나",
+  "difficulty_assessment": "하/중/상"
+}
+
+지문:
+${passage}`);
+
+    analysisData = robustParse(r1);
+    log(`분석 완료 ✓ 주제: ${analysisData?.topic?.slice(0,40) || '파싱중'}`, 'ok');
+    setStage(1,'done');
+
+    // STAGE 2
+    setStage(2,'active');
+    log(`문제 생성 중... (${types.join(', ')}, 난이도: ${diff})`, 'info');
+
+    const r2 = await callClaude(
+`당신은 수능 영어 출제 전문가입니다. 반드시 순수 JSON 배열만 출력하세요. 마크다운 없이.
+
+${DIFF_GUIDE[diff]}
+
+오답 설계 4원칙 (반드시 적용):
+① 핵심어는 같지만 방향이 반대인 선택지
+② 지문의 다른 문단 내용을 섞은 선택지
+③ 일반 상식으론 맞지만 지문과 불일치하는 선택지
+④ 지문 표현 그대로지만 의미가 다른 선택지
+
+요약 유형 빈칸 규칙: 빈칸1=주제어(명사) paraphrase 필수, 빈칸2=서술어(동사/형용사) paraphrase 필수
+
+지문 분석:
+주제: ${analysisData?.topic || ''}
+키워드: ${(analysisData?.keywords || []).join(', ')}
+어법 포인트: ${analysisData?.grammar_point || ''}
+
+원본 지문:
+${passage}
+
+출제 유형: ${types.join(', ')}
+
+JSON 배열로 출력:
+[{"type":"유형명","question":"문제 전문 (지문 발췌 포함)","choices":["① ...","② ...","③ ...","④ ...","⑤ ..."],"answer":1,"answer_reason":"정답 근거 (지문 근거 명시)","wrong_analysis":"오답 분석","grammar_point":null}]`);
+
+    const qData = robustParse(r2);
+    log(`문제 생성 완료 ✓ ${Array.isArray(qData) ? qData.length : '?'}문항`, 'ok');
+    setStage(2,'done');
+
+    // STAGE 3
+    setStage(3,'active');
+    log('검증 + 수정 중...', 'info');
+
+    const r3 = await callClaude(
+`당신은 수능 출제 검토 전문가입니다. 반드시 순수 JSON 배열만 출력하세요.
+
+원본 지문:
+${passage}
+
+생성된 문제:
+${r2}
+
+각 문제 검토:
+1. 정답이 2개 이상 가능한가? → 수정
+2. 오답이 너무 명백한가? → 더 그럴듯하게 수정
+3. 지문 근거 없는 문제인가? → 수정
+4. 한국어/영어 혼재 어색한가? → 수정
+
+수정된 최종 JSON 배열 출력. 각 항목에 "verified":true, "corrections":null 또는 "수정내용" 추가.`);
+
+    const vData = robustParse(r3);
+    const final = Array.isArray(vData) ? vData : Array.isArray(qData) ? qData : [];
+    log(`검증 완료 ✓ ${final.length}문항 준비!`, 'ok');
+    setStage(3,'done');
+
+    renderResults(final);
+
+  } catch(e) {
+    log(`오류: ${e.message}`, 'err');
+    showErr(e.message);
+  }
+
+  btn.disabled = false;
+  btn.textContent = '문제 생성';
+}
+
+function renderResults(questions) {
+  const content = document.getElementById('res-content');
+  document.getElementById('res-title').textContent = `생성된 문제 (${questions.length}문항)`;
+
+  let html = '';
+
+  // 분석 요약
+  if (analysisData) {
+    html += `<div class="analysis-box">
+      <div class="alabel">📊 지문 분석</div>
+      <b>주제:</b> ${analysisData.topic || '-'}<br>
+      <b>키워드:</b> ${(analysisData.keywords || []).join(', ')}<br>
+      <b>어법 포인트:</b> ${analysisData.grammar_point || '-'} · <b>지문 난이도:</b> ${analysisData.difficulty_assessment || '-'}
+    </div>`;
+  }
+
+  // 문제들
+  questions.forEach((q, i) => {
+    const ansIdx = (q.answer || 1) - 1;
+    const choices = (q.choices || []).map((c, ci) =>
+      `<div class="choice ${ci === ansIdx ? 'ans' : ''}">
+        <span class="cnum">${ci+1}</span>
+        <span>${c.replace(/^[①②③④⑤]\s*/,'')}</span>
+      </div>`
+    ).join('');
+
+    html += `<div class="qblock">
+      <div class="qhead">
+        <div class="qnum">${i+1}</div>
+        <span class="qtype">${q.type || ''}</span>
+        ${q.grammar_point ? `<span class="qgram">[${q.grammar_point}]</span>` : ''}
+        <span class="qdiff">${diff}</span>
+      </div>
+      <div class="qtext">${(q.question||'').replace(/\n/g,'<br>')}</div>
+      <div class="choices">${choices}</div>
+      <button class="expbtn" onclick="toggleExp(this)">해설 보기</button>
+      <div class="expbox">
+        <div class="explabel">✦ 정답 근거</div>
+        <div style="margin-bottom:10px">${q.answer_reason||'-'}</div>
+        <div class="explabel">✦ 오답 분석</div>
+        <div>${(q.wrong_analysis||'-').replace(/\n/g,'<br>')}</div>
+        ${q.corrections ? `<div class="corrections">🔧 ${q.corrections}</div>` : ''}
+      </div>
+    </div>`;
+  });
+
+  const verifiedCount = questions.filter(q => q.verified).length;
+  html += `<div class="verify-badge">✓ ${verifiedCount}/${questions.length}문항 3단계 검증 완료</div>`;
+
+  content.innerHTML = html;
+  document.getElementById('results').classList.add('show');
+  document.getElementById('results').scrollIntoView({behavior:'smooth'});
+}
+
+function toggleExp(btn) {
+  const box = btn.nextElementSibling;
+  box.classList.toggle('show');
+  btn.textContent = box.classList.contains('show') ? '해설 닫기' : '해설 보기';
+}
+
+function toggleAll() {
+  allExpOpen = !allExpOpen;
+  document.querySelectorAll('.expbox').forEach(b => b.classList.toggle('show', allExpOpen));
+  document.querySelectorAll('.expbtn').forEach(b => b.textContent = allExpOpen ? '해설 닫기' : '해설 보기');
+}
+</script>
+</body>
+</html>
